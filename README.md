@@ -1,0 +1,109 @@
+# fnm-sync
+
+A tiny Go CLI that copies global npm packages from one [fnm](https://github.com/Schniz/fnm)-managed Node.js version to the currently active one. Think `nvm install --reinstall-packages-from=<version>`, but for fnm.
+
+```console
+$ fnm install 22 && fnm use 22
+$ fnm-sync 20.11.0
+Listing global packages from Node 20.11.0 ...
+Packages to install:
+  - prettier
+  - tsx
+  - typescript
+Installing ...
+added 3 packages in 4s
+```
+
+## Why
+
+fnm intentionally stays minimal and does not implement nvm's `--reinstall-packages-from`. Every time you upgrade Node, your global tooling (`tsx`, `prettier`, `pnpm`, ...) disappears. `fnm-sync` is the missing one-shot migration command.
+
+## Features
+
+- **Zero dependencies** — single static binary, only Go's standard library.
+- **Cross-platform** — Linux, macOS (Apple Silicon), Windows. Pure `os/exec` + `encoding/json`, no shell pipes.
+- **Safe defaults** — installs at `latest` instead of pinning the source version, so native modules pick up the new Node ABI cleanly.
+- **Skips manager-owned packages** — `npm` and `corepack` are intentionally excluded.
+
+## Installation
+
+### From source
+
+```sh
+go install fnm-sync@latest
+```
+
+Or build manually:
+
+```sh
+git clone https://github.com/kwrkb/fnm-sync.git
+cd fnm-sync
+go build -o fnm-sync .
+sudo install fnm-sync /usr/local/bin/
+```
+
+### Pre-built binaries
+
+Download from the [Releases](https://github.com/kwrkb/fnm-sync/releases) page:
+
+- `fnm-sync-darwin-arm64` — macOS Apple Silicon (M1/M2/M3)
+- `fnm-sync-linux-amd64` — Linux / WSL2
+- `fnm-sync-windows-amd64.exe` — Windows
+
+## Usage
+
+```
+fnm-sync <source-version>
+```
+
+- `source-version` is the fnm-installed Node version to copy globals **from**. It must already be installed (`fnm install <version>`).
+- The target is whatever `node` resolves to in the current shell (i.e. your currently-active fnm version).
+
+### Example
+
+```sh
+# You're on Node 22, want to bring over your Node 20 globals
+$ fnm-sync 20.11.0
+```
+
+### Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Success (including "no packages to install") |
+| `1` | Missing/extra arguments, fnm/npm error, or install failure |
+
+## How it works
+
+1. Runs `fnm exec --using=<version> npm list -g --depth=0 --json` to enumerate globals from the source version.
+2. Parses the JSON with `encoding/json`, filters out `npm` and `corepack`.
+3. Runs `npm install -g <pkg1> <pkg2> ...` against the current Node version, streaming stdout/stderr live.
+
+No shell, no pipes — all external commands are invoked via `os/exec` with explicit argument slices.
+
+## Building
+
+```sh
+go test ./...       # run unit tests
+go vet ./...        # static analysis
+go build .          # local binary
+```
+
+Cross-compile to `bin/`:
+
+```sh
+mkdir -p bin
+GOOS=darwin  GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o bin/fnm-sync-darwin-arm64       .
+GOOS=linux   GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o bin/fnm-sync-linux-amd64        .
+GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o bin/fnm-sync-windows-amd64.exe  .
+```
+
+## Caveats
+
+- **npm only.** pnpm and yarn globals are not handled. If you use those, the `fnm exec --using=<v>` recipe is the same idea — open an issue if you want them supported.
+- **Always installs `latest`.** This is intentional (avoids dragging old-ABI native bindings forward). If you need version pinning, install manually.
+- **`npm` and `corepack` are skipped.** They're managed by the Node version itself.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
