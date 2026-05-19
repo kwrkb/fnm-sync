@@ -83,6 +83,8 @@ $ fnm-sync 20.11.0
 2. Parses the JSON with `encoding/json`, filters out `npm` and `corepack`.
 3. Runs `npm install -g <pkg1> <pkg2> ...` against the current Node version, streaming stdout/stderr live.
 
+The `npm` argument handed to `fnm exec` is intentionally a **bare command name** (`npm` / `npm.cmd`), not an absolute path. fnm's multishell exposes npm as a version-bound shim, so a path resolved in the current shell would silently query the *current* Node version's globals instead of the source version's. See `npmCommandName()` in `main.go`.
+
 No shell, no pipes — all external commands are invoked via `os/exec` with explicit argument slices.
 
 ## Building
