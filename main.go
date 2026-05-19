@@ -38,6 +38,26 @@ func npmBin() (string, error) {
 	return "", fmt.Errorf("npm not found in PATH: %w", lastErr)
 }
 
+// npmCommandName returns the bare npm command to hand to `fnm exec`.
+// We must NOT pass an absolute path resolved in the current shell: fnm's
+// multishell exposes npm as a shim/symlink bound to the currently active
+// Node version (on Windows a .cmd in the multishell dir, on Unix a symlink
+// whose relative `lib/node_modules` lookup pins to the original version),
+// so handing that path to `fnm exec --using=<other>` queries the wrong
+// version's globals. Bare name lets fnm exec resolve npm inside the target
+// installation.
+func npmCommandName() string {
+	if runtime.GOOS == "windows" {
+		return "npm.cmd"
+	}
+	return "npm"
+}
+
+func listPackagesCmd(version string) *exec.Cmd {
+	return exec.Command("fnm", "exec", "--using="+version,
+		npmCommandName(), "list", "-g", "--depth=0", "--json")
+}
+
 func filterPackages(raw []byte) ([]string, error) {
 	var list npmList
 	if err := json.Unmarshal(raw, &list); err != nil {
@@ -54,12 +74,7 @@ func filterPackages(raw []byte) ([]string, error) {
 }
 
 func listPackages(version string) ([]string, error) {
-	npm, err := npmBin()
-	if err != nil {
-		return nil, err
-	}
-	cmd := exec.Command("fnm", "exec", "--using="+version,
-		npm, "list", "-g", "--depth=0", "--json")
+	cmd := listPackagesCmd(version)
 	out, err := cmd.Output()
 	if err != nil {
 		// npm list は extraneous/peer dep で exit 1 を返すが stdout は正規 JSON。

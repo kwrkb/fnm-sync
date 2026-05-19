@@ -97,6 +97,21 @@ func TestNpmBinResolves(t *testing.T) {
 	}
 }
 
+func TestListPackagesCmdUsesBareNpmName(t *testing.T) {
+	cmd := listPackagesCmd("20.11.0")
+	// Expected shape: fnm exec --using=20.11.0 <npmName> list -g --depth=0 --json
+	want := []string{"fnm", "exec", "--using=20.11.0", npmCommandName(), "list", "-g", "--depth=0", "--json"}
+	if !reflect.DeepEqual(cmd.Args, want) {
+		t.Fatalf("cmd.Args = %v, want %v", cmd.Args, want)
+	}
+	// Regression guard: never hand fnm exec an absolute path (which on both
+	// Windows and Unix pins npm to the current shell's Node version).
+	npmArg := cmd.Args[3]
+	if strings.ContainsAny(npmArg, `\/:`) {
+		t.Fatalf("npm arg %q must be a bare name, not a resolved path", npmArg)
+	}
+}
+
 func TestRunVersionFlag(t *testing.T) {
 	for _, flag := range []string{"--version", "-v"} {
 		t.Run(flag, func(t *testing.T) {

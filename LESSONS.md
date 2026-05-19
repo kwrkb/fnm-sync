@@ -28,6 +28,11 @@ fnm-sync 開発で得た再発防止ルールと設計判断の記録。
 - Codex の review で 5 件指摘を受け、4 件採用 / 1 件却下した。却下したのは "version を保持してインストールせよ" という指摘で、これは事前に PLAN で「ABI 問題回避のため latest 固定」と決めた設計判断と矛盾していた。
 - **ルール**: AI/人間レビューの指摘を機械的に全採用しない。事前のプランや設計判断（特に意図的に却下している選択肢）と照合し、矛盾する指摘は理由を明示して却下する。レビュアーはコードしか見ておらず、設計の why を知らないことが多い。
 
+### `fnm exec --using=<v>` に絶対パスを渡すと version 切替が無効化される
+- 当初 `listPackages` は `exec.LookPath("npm.cmd")` の結果（絶対パス）を `fnm exec --using=<src>` に渡していた。Windows 実機検証で「24.14.1 → 24.15.0 への移行が常に 0 件」になる現象が発生。原因は fnm のマルチシェル shim で、`exec.LookPath` が返すのは *現在の shell に bound された* shim の絶対パス (Windows なら `%LOCALAPPDATA%\fnm_multishells\<pid>\npm.cmd`、Unix なら `lib/node_modules` を相対解決する symlink)。これを `fnm exec --using=<other>` に渡しても、shim 自体が起動側の version に固定されているため、`npm list -g` は現在 active な version のグローバルを返してしまう。stdout には正規 JSON が出るのでエラーにもならず、空 deps として黙って 0 件扱いされていた。
+- **ルール**: `fnm exec --using=<v>` に渡す target program は **bare name** (`npm.cmd` / `npm`) にして fnm 自身に解決させる。`exec.LookPath` で resolve した絶対パスを渡してはいけない。これは Windows 固有ではなく Unix でも同じ落とし穴。一方、現在の version に対して install する側 (`installPackages`) は absolute path で問題ない (むしろ確実)。
+- **ルール (派生)**: 外部ツールに「version を切り替えて何かを実行させる」とき、引数の program が version-bound shim でないかを必ず疑う。スモーキングガンは npm の `resolved` フィールド: `"resolved": "file:.../v<期待しない version>/installation"` が出たら shim 解決ミス。
+
 ### テスト網羅性のための DI 化は規模を見て判断
 - レビューで "list/install を DI してモックテストせよ" と指摘されたが、4 ファイル / ~150 行のプロジェクトに interface + struct ベースの DI を入れるのは過剰設計。代わりにパース処理を `filterPackages([]byte) ([]string, error)` という純関数に切り出して unit test 可能にした。
 - **ルール**: テスト容易性向上のための DI/interface 化は、追加で 3 ファイル超 or 50 行超のリファクタを伴う場合は見送る。代わりに副作用のあるロジックから pure 関数を切り出して unit test する。外部コマンドを叩く層は built binary で結合テストする。
