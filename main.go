@@ -93,6 +93,7 @@ func usage(w io.Writer) {
 Usage:
   fnm-sync <source-version>
   fnm-sync --version
+  fnm-sync --help
 
 Example:
   fnm-sync 20.11.0
