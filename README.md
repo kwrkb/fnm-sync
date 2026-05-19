@@ -83,7 +83,7 @@ $ fnm-sync 20.11.0
 2. Parses the JSON with `encoding/json`, filters out `npm` and `corepack`.
 3. Runs `npm install -g <pkg1> <pkg2> ...` against the current Node version, streaming stdout/stderr live.
 
-The `npm` argument handed to `fnm exec` is intentionally a **bare command name** (`npm` / `npm.cmd`), not an absolute path. fnm's multishell exposes npm as a version-bound shim, so a path resolved in the current shell would silently query the *current* Node version's globals instead of the source version's. See `npmCommandName()` in `main.go`.
+The `npm` argument handed to `fnm exec` is intentionally a **bare command name** (`npm` / `npm.cmd`), not an absolute path. On Windows, fnm's `npm.cmd` is a batch shim with the target `node.exe` hardcoded inside it; passing the shim's absolute path bypasses fnm's version switch and silently queries the *current* Node version's globals. Linux and macOS do not exhibit this bug (npm-cli.js resolves its global prefix from the running Node, which `fnm exec` has already switched), but we keep the same bare-name code path on every OS to avoid surprising regressions if fnm's shim layout changes. See `npmCommandName()` in `main.go`.
 
 No shell, no pipes — all external commands are invoked via `os/exec` with explicit argument slices.
 
