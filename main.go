@@ -10,6 +10,9 @@ import (
 	"sort"
 )
 
+// version is overridden at build time via -ldflags "-X main.version=...".
+var version = "dev"
+
 type npmList struct {
 	Dependencies map[string]json.RawMessage `json:"dependencies"`
 }
@@ -89,6 +92,7 @@ func usage(w io.Writer) {
 
 Usage:
   fnm-sync <source-version>
+  fnm-sync --version
 
 Example:
   fnm-sync 20.11.0
@@ -100,13 +104,21 @@ func run(args []string, out io.Writer) error {
 		usage(out)
 		return fmt.Errorf("missing source version")
 	}
+	switch args[0] {
+	case "--version", "-v":
+		fmt.Fprintln(out, version)
+		return nil
+	case "--help", "-h":
+		usage(out)
+		return nil
+	}
 	if len(args) > 1 {
 		usage(out)
 		return fmt.Errorf("unexpected extra arguments: %v", args[1:])
 	}
-	version := args[0]
-	fmt.Fprintf(out, "Listing global packages from Node %s ...\n", version)
-	pkgs, err := listPackages(version)
+	sourceVersion := args[0]
+	fmt.Fprintf(out, "Listing global packages from Node %s ...\n", sourceVersion)
+	pkgs, err := listPackages(sourceVersion)
 	if err != nil {
 		return err
 	}

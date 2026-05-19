@@ -97,6 +97,34 @@ func TestNpmBinResolves(t *testing.T) {
 	}
 }
 
+func TestRunVersionFlag(t *testing.T) {
+	for _, flag := range []string{"--version", "-v"} {
+		t.Run(flag, func(t *testing.T) {
+			var buf bytes.Buffer
+			if err := run([]string{flag}, &buf); err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if strings.TrimSpace(buf.String()) != version {
+				t.Fatalf("expected %q, got %q", version, buf.String())
+			}
+		})
+	}
+}
+
+func TestRunHelpFlag(t *testing.T) {
+	for _, flag := range []string{"--help", "-h"} {
+		t.Run(flag, func(t *testing.T) {
+			var buf bytes.Buffer
+			if err := run([]string{flag}, &buf); err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if !strings.Contains(buf.String(), "Usage:") {
+				t.Fatalf("expected usage banner, got %q", buf.String())
+			}
+		})
+	}
+}
+
 func TestRunExtraArgs(t *testing.T) {
 	var buf bytes.Buffer
 	err := run([]string{"20.0.0", "extra"}, &buf)

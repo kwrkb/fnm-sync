@@ -30,7 +30,7 @@ fnm intentionally stays minimal and does not implement nvm's `--reinstall-packag
 ### From source
 
 ```sh
-go install fnm-sync@latest
+go install github.com/kwrkb/fnm-sync@latest
 ```
 
 Or build manually:
@@ -44,16 +44,20 @@ sudo install fnm-sync /usr/local/bin/
 
 ### Pre-built binaries
 
-Download from the [Releases](https://github.com/kwrkb/fnm-sync/releases) page:
+Download the archive matching your platform from the [Releases](https://github.com/kwrkb/fnm-sync/releases) page:
 
-- `fnm-sync-darwin-arm64` — macOS Apple Silicon (M1/M2/M3)
-- `fnm-sync-linux-amd64` — Linux / WSL2
-- `fnm-sync-windows-amd64.exe` — Windows
+- `fnm-sync_<version>_darwin_arm64.tar.gz` — macOS Apple Silicon (M1/M2/M3)
+- `fnm-sync_<version>_linux_amd64.tar.gz` — Linux / WSL2
+- `fnm-sync_<version>_windows_amd64.zip` — Windows
+
+Each archive contains the `fnm-sync` binary, `LICENSE`, and `README.md`.
 
 ## Usage
 
 ```
 fnm-sync <source-version>
+fnm-sync --version
+fnm-sync --help
 ```
 
 - `source-version` is the fnm-installed Node version to copy globals **from**. It must already be installed (`fnm install <version>`).
@@ -89,7 +93,7 @@ go vet ./...        # static analysis
 go build .          # local binary
 ```
 
-Cross-compile to `bin/`:
+Cross-compile to `bin/` (handy for ad-hoc builds):
 
 ```sh
 mkdir -p bin
@@ -97,6 +101,17 @@ GOOS=darwin  GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o bin/fnm-sync-da
 GOOS=linux   GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o bin/fnm-sync-linux-amd64        .
 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o bin/fnm-sync-windows-amd64.exe  .
 ```
+
+### Release archives (local)
+
+Release tarballs/zips are built locally with [GoReleaser](https://goreleaser.com):
+
+```sh
+goreleaser check                                # validate .goreleaser.yaml
+goreleaser release --snapshot --clean --skip=publish   # produce archives in dist/
+```
+
+Artifacts in `dist/` (`fnm-sync_<version>_<os>_<arch>.tar.gz` / `.zip` + `checksums.txt`) can then be uploaded manually to a GitHub Release.
 
 ## Caveats
 
