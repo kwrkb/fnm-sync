@@ -1,2 +1,7 @@
 /bin/
 /dist/
+
+# Secrets
+.env
+.env.*
+!.env.example
